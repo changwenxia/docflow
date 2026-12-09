@@ -1,10 +1,11 @@
 const express = require('express');
 const cors = require('cors');
 const jwt = require('jsonwebtoken');
+const crypto = require('crypto');
 
 const { CircuitBreaker } = require('./lib/circuitBreaker');
 const { fetchWithTimeout } = require('./lib/fetchWithTimeout');
-
+const { CODES, appErr } = require('./lib/errors');
 
 const app = express();
 const PORT = 3000;
@@ -12,6 +13,19 @@ const SECRET = 'dev-secret-change-in-prod';
 
 app.use(cors({origin: 'http://localhost:5173'}));
 app.use(express.json());
+app.use((req, res, next) => {
+    req.traceId = crypto.randomUUID();
+    res.setHeader('x-trace-id', req.traceId);
+    const start = Date.now();
+    res.on('finish', () => console.log(JSON.stringify({
+        traceId: req.traceId,
+        method: req.method,
+        url: req.originalUrl,
+        status: res.statusCode,
+        ms: Date.now() - start,
+    })));
+    next();
+});
 
 
 /* =========================================================
@@ -39,13 +53,16 @@ function auth(req, res, next) {
     const parts = (req.headers.authorization || '').split(' ');
     const token = parts[0]?.toLowerCase() === 'bearer' ? parts[1] : null;
     if (!token) {
-        return res.status(401).json({message: '未登录'});
+        // return res.status(401).json({message: '未登录'});
+        return next(appErr(CODES.NO_TOKEN));
     }
-    try{
+    try {
         req.user = jwt.verify(token, SECRET)
         next();
-    }catch {
-        res.status(401).json({message: 'token无效或过期'});
+    } catch(e) {
+        // res.status(401).json({message: 'token无效或过期'});
+        const spec = e.name === 'TokenExpiredError' ? CODES.TOKEN_EXPIRED : CODES.BAD_SIGN;
+        return next(appErr(spec));
     }
 }
 /* =========================================================
@@ -87,7 +104,7 @@ app.get('/api/todos', auth, async (req, res) => {
             stale: false,
             source: 'upstream',
         })
-    } catch {
+    } catch(err) {
         console.error('[BFF /todos]', err.message);
         // 降级 1：有缓存 → 返回 stale 数据，前端局部提示
         const cached = cacheGet('todos');
@@ -101,7 +118,9 @@ app.get('/api/todos', auth, async (req, res) => {
             })
         }
         // 降级 2：无缓存 → 503，前端显示"服务暂不可用"
-        res.status(503).json({message: '服务暂不可用，请稍后重试'});
+        // res.status(503).json({message: '服务暂不可用，请稍后重试'});
+        const e = appErr(CODES.UPSTREAM_DOWN);
+        res.status(e.http).json({ code: e.code, message: e.message, traceId: req.traceId, data: null });
     }
 })
 /* ============ 4. 模拟上游大模型接口（真实场景这里是 fetch OpenAI） ============ */
@@ -129,10 +148,26 @@ async function* mockUpstreamStream(prompt) {
  * =======================================================*/
 app.get('/api/stream', async (req, res) => {
     const { token, prompt = '你好'} = req.query;
+    if (!token) {
+        const e0 = appErr(CODES.NO_TOKEN);
+        return res.status(e0.http).json({
+            code: e0.code,
+            message: e0.message,
+            traceId: req.traceId,
+            data: null,
+        })
+    }
     try {
         jwt.verify(token, SECRET);
-    } catch(err) {
-        return res.status(401).json({message: 'token无效'});
+    } catch (e) {
+        const spec = e.name === 'TokenExpiredError' ? CODES.TOKEN_EXPIRED : CODES.BAD_SIGN;
+        const eb = appErr(spec);
+        return res.status(eb.http).json({
+            code: eb.code,
+            message: eb.message,
+            traceId: req.traceId,
+            data: null,
+        })
     }
 
     // SSE 三件套响应头
@@ -164,6 +199,18 @@ app.get('/api/stream', async (req, res) => {
         res.end();
     }
 })
+
+app.use((req, res, next) => next(appErr(CODES.NOT_FOUND)));
+app.use((err, req, res, next) => {
+    const e = err && err.code !== undefined ? err : CODES.INTERNAL;
+    res.status(e.http).json({
+        code: e.code,
+        message: err.message || e.message,
+        traceId: req.traceId,
+        data: null,
+    });
+});
+
 
 app.listen(PORT, () => {
     console.log(`BFF running at http://localhost:${PORT}`);

@@ -49,7 +49,8 @@ export const useTodoStore = create<TodoState>((set) => ({
     fetchTodos: async () => {
         set({ loading: true, error: null });
         try {
-            const {data} = await http.get('/todos');
+            const {data: res} = await http.get('/todos');
+            const data = res.data;
             set({ 
                 todos: data.items, 
                 stale: !!data.stale,

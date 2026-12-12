@@ -19,9 +19,10 @@ export function LoginPage() {
         setError('');
         try {
             // 注意用裸 axios 或 http 都行，登录接口不需要 token
-            const { data } = await http.post('/login', {username, password});
-            localStorage.setItem('token', data.token);
-            localStorage.setItem('username', data.username);
+            const { data: res } = await http.post('/login', {username, password});
+            const { token, username: name } = res.data;
+            localStorage.setItem('token', token);
+            localStorage.setItem('username', name);
             navigate(from, {replace: true});
         } catch(err: any) {
             setError(err.response?.data?.message || '登录失败，请检查网络');

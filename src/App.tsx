@@ -15,6 +15,9 @@ import { FilterBar } from './components/FilterBar';
 import { TodoList } from './components/TodoList';
 import { AiStream } from './components/AiStream';
 import { LoginPage } from './pages/LoginPage';
+import { Home } from './pages/Home';
+// import {HomePanel} from './components/HomePanel'
+
 import InterviewPage from './pages/InterviewPage';
 
 /** 路由守卫：没 token 就踢回 /login，并记住来源 */
@@ -65,6 +68,8 @@ function AboutPage() {
   );
 }
 
+
+
 /** 导航栏：显示登录态 + 退出 */
 function Nav() {
     const navigate = useNavigate();
@@ -93,6 +98,7 @@ function Nav() {
             <Link to='/'>待办</Link>
             <Link to='/interview'>面试题</Link>
             <Link to='/about'>关于</Link>
+            <Link to='/Home'>HomePanel</Link>
             <span style={{ marginLeft: 'auto', fontSize: 13, color: '#666' }}>
                 {username ? `👤 ${username}` : ''}
             </span>
@@ -123,6 +129,14 @@ export default function App() {
                     element={
                         <RequireAuth>
                             <AboutPage/>
+                        </RequireAuth>
+                    }
+                />
+                <Route
+                    path='/home'
+                    element={
+                        <RequireAuth>
+                            <Home/>
                         </RequireAuth>
                     }
                 />

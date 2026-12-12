@@ -18,7 +18,7 @@ router.get('/todos', auth, rateLimit, async (req, res, next) => {
   try {
     const list = await breaker.execute(async () => {
       const r = await fetchWithTimeout(
-        'https://jsonplaceholder.typicode.com/todos?_limit=5', {}, 2000,
+        'https://jsonplaceholder.typicode.com/todos?_limit=5', {}, 8000,
       );
       if (!r.ok) throw new Error(`Upstream ${r.status}`);
       return r.json();
@@ -30,6 +30,7 @@ router.get('/todos', auth, rateLimit, async (req, res, next) => {
       data: { owner: req.user.username, items, stale: false, source: 'upstream' },
     });
   } catch (err) {
+    req.log.error({ err }, 'todos upstream failed');
     const cached = cache.get('todos');
     if (cached) {
       return res.json({

@@ -1,4 +1,4 @@
-import {useEffect, useState} from 'react';
+import {useEffect, useRef, useState} from 'react';
 
 type Status = 'idle' | 'streaming' | 'done' | 'error';
 type Request = { prompt: string; id: number };
@@ -11,6 +11,9 @@ export function AiStream() {
     const [queue, setQueue] = useState<string[]>([]);// 待渲染字符队列
     const [streamDone, setStreamDone] = useState(false);// SSE 流是否结束
     const [status, setStatus] = useState<Status>('idle');
+
+    // 自动重连次数。必须放组件级：effect 重跑不清零，否则会无限重连
+    const reconnectRef = useRef(0);
 
     // 1) 发起 SSE：收到 chunk 后拆成字符入队
     useEffect(() => {
@@ -30,6 +33,12 @@ export function AiStream() {
         const url = `http://localhost:3000/api/stream?token=${encodeURIComponent(token)}&prompt=${encodeURIComponent(request.prompt)}`;
 
         const es = new EventSource(url);
+        let reconnectTimer = null;
+
+        // 连上就清零，下一次断线从 0 重新计数
+        es.onopen = () => {
+            reconnectRef.current = 0;
+        };
 
         es.onmessage = e => {
             try {
@@ -46,12 +55,33 @@ export function AiStream() {
             setStreamDone(true); // 只是标记流结束，不代表渲染完
             es.close();
         })
-        es.onerror = () => {
-            setStatus('error');
+        es.addEventListener('err', e => {
+            try {
+                const d = JSON.parse(e.data);
+                setStatus('error');
+                setText(prev => prev + `\n出错 ${d.message}`);
+            } catch (error) {}
             es.close();
+        })
+        es.onerror = () => {
+            es.close();
+            // 超过 2 次不再重连，避免服务端故障时客户端反复打
+            if (reconnectRef.current >= 2) {
+                setStatus('error');
+                setText(prev => prev + '\n连接失败，请稍后重试');
+                return;
+            }
+            reconnectRef.current++;
+            const delay = Math.min(1000 * 2 ** reconnectRef.current, 8000);
+            reconnectTimer = setTimeout(() => {
+                setRequest(prev => (prev ? {prompt: prev.prompt, id: Date.now()} : prev));
+            }, delay);
         }
-        // 组件卸载 / 重新请求 / 点“停止”时都会走到这里
-        return () => es.close();
+        // 组件卸载 / 重新请求 / 点"停止"时都会走到这里
+        return () => {
+            es.close();
+            if (reconnectTimer) clearTimeout(reconnectTimer);
+        };
     }, [request]);
 
     // 2) 消费队列：单定时器，每 20ms 渲染一个字符
@@ -73,6 +103,7 @@ export function AiStream() {
     const send = () => {
         const  p = input.trim();
         if (!p || status === 'streaming') return;
+        reconnectRef.current = 0;
         setRequest({prompt: p, id: Date.now() });
     }
     const stop = () => {
@@ -83,6 +114,7 @@ export function AiStream() {
     }
     const retry = () => {
         if (request) {
+            reconnectRef.current = 0;
             setRequest({prompt: request.prompt, id: Date.now() });
         }
     }

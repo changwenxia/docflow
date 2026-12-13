@@ -3,7 +3,7 @@ import { useInterviewStore, type DocGroup } from './interviewStore'
 const SAVE_URL = '/api/interview/save'
 const DEBOUNCE_MS = 2000
 const PERIODIC_MS = 30 * 60 * 1000
-const SYNCED_KEY = 'interview-doc-v3-synced'
+const SYNCED_KEY = 'interview-doc-v4-synced'
 
 export type SyncState = 'idle' | 'saving' | 'saved' | 'error'
 

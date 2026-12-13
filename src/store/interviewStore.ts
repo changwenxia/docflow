@@ -183,8 +183,8 @@ export const useInterviewStore = create<InterviewState>()(
         })),
     }),
     {
-      name: 'interview-doc-v3',
-      version: 3,
+      name: 'interview-doc-v4',
+      version: 4,
       partialize: (state) => ({ title: state.title, groups: state.groups }),
     }
   )

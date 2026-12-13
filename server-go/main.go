@@ -11,20 +11,40 @@ import (
 	"net"
 	"net/http"
 	"os"
+	"os/signal"
 	"strings"
 	"sync"
+	"syscall"
 	"time"
 
 	"github.com/golang-jwt/jwt/v5"
 )
 
+var base = func() string {
+	if v := os.Getenv("BFF_BASE"); v != "" {
+		return v
+	}
+	return "http://localhost:3000"
+}()
+
+var transport = &http.Transport{
+	DialContext: (&net.Dialer{
+		Timeout:   800 * time.Millisecond,
+		KeepAlive: 30 * time.Second,
+	}).DialContext,
+	MaxIdleConns:          100,
+	MaxIdleConnsPerHost:   20,
+	MaxConnsPerHost:       40,
+	IdleConnTimeout:       90 * time.Second,
+	TLSHandshakeTimeout:   2 * time.Second,
+	ResponseHeaderTimeout: 1500 * time.Millisecond,
+	ExpectContinueTimeout: 1 * time.Second,
+	ForceAttemptHTTP2:     true,
+}
+
 var client = &http.Client{
-	Timeout: 2 * time.Second,
-	Transport: &http.Transport{
-		MaxIdleConns:        100,
-		MaxIdleConnsPerHost: 20,
-		IdleConnTimeout:     90 * time.Second,
-	},
+	Timeout:   3 * time.Second,
+	Transport: transport,
 }
 
 var logger = func() *slog.Logger {
@@ -79,14 +99,18 @@ func writeErr(w http.ResponseWriter, status int, code int, msg string) {
 	})
 }
 
-func getJSON(url string, out interface{}) error {
-	resp, err := client.Get(url)
+func getJSON(ctx context.Context, url string, out interface{}) error {
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, url, nil)
+	if err != nil {
+		return err
+	}
+	resp, err := client.Do(req)
 	if err != nil {
 		return err
 	}
 	defer resp.Body.Close()
-	if resp.StatusCode != 200 {
-		return fmt.Errorf("status %d", resp.StatusCode)
+	if resp.StatusCode != http.StatusOK {
+		return fmt.Errorf("%s status %d", url, resp.StatusCode)
 	}
 	return json.NewDecoder(resp.Body).Decode(out)
 }
@@ -183,7 +207,7 @@ func echoHandler(w http.ResponseWriter, r *http.Request) {
 func shopHandler(w http.ResponseWriter, r *http.Request) {
 	var s Shop
 	q := r.URL.Query().Get("shop")
-	if err := getJSON("http://localhost:3000/internal/shop"+q, &s); err != nil {
+	if err := getJSON(r.Context(), base+"/internal/shop"+q, &s); err != nil {
 		writeErr(w, 503, 20001, "下游不可用")
 		return
 	}
@@ -195,6 +219,9 @@ func shopHandler(w http.ResponseWriter, r *http.Request) {
 }
 
 func homeHandler(w http.ResponseWriter, r *http.Request) {
+	ctx, cancel := context.WithTimeout(r.Context(), 2500*time.Millisecond)
+	defer cancel()
+
 	if !allow(clientIP(r)) {
 		writeErr(w, 429, 40001, "请求过于频繁")
 		return
@@ -205,13 +232,13 @@ func homeHandler(w http.ResponseWriter, r *http.Request) {
 
 	go func() {
 		var s Shop
-		err := getJSON("http://localhost:3000/internal/shop"+r.URL.Query().Get("shop"), &s)
+		err := getJSON(ctx, base+"/internal/shop"+r.URL.Query().Get("shop"), &s)
 		shopC <- shopRes{v: &s, err: err}
 	}()
 
 	go func() {
 		var o Order
-		err := getJSON("http://localhost:3000/internal/order"+r.URL.Query().Get("order"), &o)
+		err := getJSON(ctx, base+"/internal/order"+r.URL.Query().Get("order"), &o)
 		orderC <- orderRes{v: &o, err: err}
 	}()
 	sr := <-shopC
@@ -220,7 +247,6 @@ func homeHandler(w http.ResponseWriter, r *http.Request) {
 	degraded := []string{}
 	var shopOut *Shop
 	if sr.err != nil {
-		// fmt.Println("shop err:", sr.err)
 		degraded = append(degraded, "shop")
 	} else {
 		shopOut = sr.v
@@ -251,7 +277,9 @@ func homeHandler(w http.ResponseWriter, r *http.Request) {
 }
 
 func main() {
-	http.HandleFunc("/hello", func(w http.ResponseWriter, r *http.Request) {
+	mux := http.NewServeMux()
+
+	mux.HandleFunc("/hello", func(w http.ResponseWriter, r *http.Request) {
 		name := r.URL.Query().Get("name")
 		if name == "" {
 			name = "world"
@@ -259,8 +287,37 @@ func main() {
 		w.Header().Set("Content-Type", "application/json")
 		json.NewEncoder(w).Encode(map[string]string{"msg": "hello," + name})
 	})
-	http.HandleFunc("/echo", echoHandler)
-	http.HandleFunc("/api/shop", shopHandler)
-	http.HandleFunc("/api/home", withLog(withAuth(homeHandler)))
-	http.ListenAndServe(":3001", nil)
+	mux.HandleFunc("/echo", echoHandler)
+	mux.HandleFunc("/api/shop", shopHandler)
+	mux.HandleFunc("/api/home", withLog(withAuth(homeHandler)))
+	// mux.HandleFunc("/api/batch", batchHandler)
+
+	srv := &http.Server{
+		Addr:              ":3004",
+		Handler:           mux,
+		ReadHeaderTimeout: 5 * time.Second,
+		IdleTimeout:       60 * time.Second,
+	}
+
+	go func() {
+		if err := srv.ListenAndServe(); err != nil && !errors.Is(err, http.ErrServerClosed) {
+			logger.Error("监听失败", "err", err)
+			panic(err)
+		}
+	}()
+	logger.Info("服务已经启动", "addr", srv.Addr)
+
+	quit := make(chan os.Signal, 1)
+	signal.Notify(quit, syscall.SIGINT, syscall.SIGTERM)
+	sig := <-quit
+	logger.Info("收到退出信号", "signal", sig.String())
+
+	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+	defer cancel()
+
+	if err := srv.Shutdown(ctx); err != nil {
+		logger.Error("优雅关闭超时，强制关闭", "err", err)
+		_ = srv.Close()
+	}
+	logger.Info("服务已退出")
 }

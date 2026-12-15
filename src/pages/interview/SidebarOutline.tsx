@@ -111,19 +111,18 @@ export function SidebarOutline({
         </button>
       </div>
 
-      {syncState !== 'saved' && (
-        <div className="sidebar-footer">
-          <div className={`repo-sync-status ${syncState}`} title={syncError}>
-            <span className="sync-dot" />
-            {syncState === 'saving' && '正在写入代码库…'}
-            {syncState === 'error' && `同步失败：${syncError}`}
-            {syncState === 'idle' && '等待同步'}
-          </div>
-          <button className="sync-now-btn" onClick={onSyncNow}>
-            立即同步到代码库
-          </button>
+      <div className="sidebar-footer">
+        <div className={`repo-sync-status ${syncState}`} title={syncError}>
+          <span className="sync-dot" />
+          {syncState === 'saving' && '正在写入代码库…'}
+          {syncState === 'saved' && '已同步到代码库'}
+          {syncState === 'error' && `同步失败：${syncError}`}
+          {syncState === 'idle' && '等待同步'}
         </div>
-      )}
+        <button className="sync-now-btn" onClick={onSyncNow} disabled={syncState === 'saving'}>
+          立即同步到代码库
+        </button>
+      </div>
     </aside>
   )
 }

@@ -1,5 +1,4 @@
 import { create } from 'zustand'
-import { persist } from 'zustand/middleware'
 import defaultContent from '../data/interview-content.json'
 import type { SyncState } from './interviewSync'
 
@@ -46,8 +45,7 @@ function structuredCopy<T>(value: T): T {
 }
 
 export const useInterviewStore = create<InterviewState>()(
-  persist(
-    (set) => ({
+  (set) => ({
       title: defaultTitle,
       groups: structuredCopy(defaultGroups),
       syncState: 'idle',
@@ -181,11 +179,5 @@ export const useInterviewStore = create<InterviewState>()(
             return { ...group, blocks }
           }),
         })),
-    }),
-    {
-      name: 'interview-doc-v4',
-      version: 4,
-      partialize: (state) => ({ title: state.title, groups: state.groups }),
-    }
-  )
+    })
 )

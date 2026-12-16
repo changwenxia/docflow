@@ -5,7 +5,7 @@ class CircuitBreaker {
         this.resetTimeout = resetTimeout;
         this.halfOpenMaxCalls = halfOpenMaxCalls;
 
-        this.state = 'CLOSE'; // CLOSED | OPEN | HALF_OPEN
+        this.state = 'CLOSED'; // CLOSED | OPEN | HALF_OPEN
         this.failureCount = 0;
         this.nextAttempt = 0; // OPEN 状态下，下次允许试探的时间戳
         this.halfOpenCalls = 0;  // HALF_OPEN 状态下已放行的请求数
@@ -44,7 +44,7 @@ class CircuitBreaker {
     onSuccess() {
         this.failureCount = 0;
         if (this.state === 'HALF_OPEN') {
-            this.state = 'CLOSE';
+            this.state = 'CLOSED';
             console.log('[CircuitBreaker] HALF_OPEN -> CLOSED（上游恢复）');
         }
     }

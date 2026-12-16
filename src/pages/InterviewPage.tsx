@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useInterviewStore } from '../store/interviewStore'
-import { startInterviewSync, syncNow } from '../store/interviewSync'
+import { loadFromServer, startInterviewSync, syncNow } from '../store/interviewSync'
 import { Icon } from './interview/Icon'
 import { FormatToolbar } from './interview/FormatToolbar'
 import { SidebarOutline } from './interview/SidebarOutline'
@@ -33,7 +33,10 @@ export default function InterviewPage() {
 
   const scrollRef = useRef<HTMLDivElement>(null)
 
-  useEffect(() => startInterviewSync(), [])
+  useEffect(() => {
+    void loadFromServer()
+    return startInterviewSync();
+  }, [])
 
   const selectBlock = useCallback((groupId: string, blockId: string) => {
     setActiveGroupId(groupId)

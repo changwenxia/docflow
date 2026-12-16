@@ -93,7 +93,7 @@ router.put('/interview/save', rateLimitRedis, async (req, res, next) => {
         return next(appErr(CODES.BAD_PARAM));
     }
 
-    // **位置为什么在 getConnection 之前**：拿连接是稀缺资源，先抢锁再拿连接，抢不到锁就不必占连接。顺序反了会浪费连接池。
+    // 位置为什么在 getConnection 之前：拿连接是稀缺资源，先抢锁再拿连接，抢不到锁就不必占连接。顺序反了会浪费连接池。
     const lockToken = await acquire('lock:interview:write', 5000);
     if (!lockToken) {
         return res.status(429).json({

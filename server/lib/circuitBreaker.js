@@ -42,7 +42,7 @@ class CircuitBreaker {
     }
 
     onSuccess() {
-        this.failureThreshold = 0;
+        this.failureCount = 0;
         if (this.state === 'HALF_OPEN') {
             this.state = 'CLOSE';
             console.log('[CircuitBreaker] HALF_OPEN -> CLOSED（上游恢复）');

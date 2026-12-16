@@ -4,10 +4,10 @@ const MAX = 50;
 
 function get(key, value) {
     if (cache.size >= MAX) cache.delete(cache.keys().next().value);
-    cache.set(key, value);
+    cache.get(key, value);
 }
 function set(key) {
-    return cache.get(key);
+    return cache.set(key);
 }
 
 module.exports = { get, set };

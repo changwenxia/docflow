@@ -19,6 +19,7 @@ import { Home } from './pages/Home';
 // import {HomePanel} from './components/HomePanel'
 
 import InterviewPage from './pages/InterviewPage';
+import LearnPage from './pages/LearnPage';
 
 /** 路由守卫：没 token 就踢回 /login，并记住来源 */
 function RequireAuth({children}: {children: React.ReactNode}) {
@@ -77,6 +78,7 @@ function Nav() {
     const username = localStorage.getItem('username');
     const isLoginPage = location.pathname === '/login';
     const isInterviewPage = location.pathname === '/interview';
+    const isLearnPage = location.pathname === '/learn';
 
     const logout = () => {
         localStorage.removeItem('token');
@@ -84,7 +86,7 @@ function Nav() {
         navigate('/login', {replace: true});
     }
 
-    if (isLoginPage || isInterviewPage) return null;
+    if (isLoginPage || isInterviewPage || isLearnPage) return null;
     return (
         <nav
             style={{
@@ -97,6 +99,7 @@ function Nav() {
         >
             <Link to='/'>待办</Link>
             <Link to='/interview'>面试题</Link>
+            <Link to='/learn'>学习</Link>
             <Link to='/about'>关于</Link>
             <Link to='/Home'>HomePanel</Link>
             <span style={{ marginLeft: 'auto', fontSize: 13, color: '#666' }}>
@@ -116,6 +119,7 @@ export default function App() {
             <Routes>
                 <Route path='/login' element={<LoginPage/>}/>
                 <Route path='/interview' element={<InterviewPage/>}/>
+                <Route path='/learn' element={<LearnPage/>}/>
                 <Route
                     path='/'
                     element={

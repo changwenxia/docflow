@@ -1,7 +1,6 @@
 import { Icon } from './Icon'
 import type { DragController } from './useDragSort'
-import type { DocGroup } from '../../store/interviewStore'
-import type { SyncState } from '../../store/interviewSync'
+import type { DocGroup, SyncState } from '../../store/documentStore'
 
 interface SidebarOutlineProps {
   groups: DocGroup[]
@@ -13,9 +12,9 @@ interface SidebarOutlineProps {
   onRemoveGroup: (id: string, title: string) => void
   onGoToBlock: (groupId: string, blockId: string) => void
   onAddGroup: () => void
-  syncState: SyncState
-  syncError: string
-  onSyncNow: () => void
+  syncState?: SyncState
+  syncError?: string
+  onSyncNow?: () => void
   drag: DragController
 }
 
@@ -111,18 +110,20 @@ export function SidebarOutline({
         </button>
       </div>
 
-      <div className="sidebar-footer">
-        <div className={`repo-sync-status ${syncState}`} title={syncError}>
-          <span className="sync-dot" />
-          {syncState === 'saving' && '正在写入代码库…'}
-          {syncState === 'saved' && '已同步到代码库'}
-          {syncState === 'error' && `同步失败：${syncError}`}
-          {syncState === 'idle' && '等待同步'}
+      {syncState && (
+        <div className="sidebar-footer">
+          <div className={`repo-sync-status ${syncState}`} title={syncError}>
+            <span className="sync-dot" />
+            {syncState === 'saving' && '正在保存到服务端…'}
+            {syncState === 'saved' && '已保存到服务端'}
+            {syncState === 'error' && `保存失败：${syncError}`}
+            {syncState === 'idle' && '等待保存'}
+          </div>
+          <button className="sync-now-btn" onClick={onSyncNow} disabled={syncState === 'saving'}>
+            立即保存到服务端
+          </button>
         </div>
-        <button className="sync-now-btn" onClick={onSyncNow} disabled={syncState === 'saving'}>
-          立即同步到代码库
-        </button>
-      </div>
+      )}
     </aside>
   )
 }

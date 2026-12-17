@@ -1,10 +1,8 @@
-import { useInterviewStore } from './interviewStore'
-import type { DocGroup } from './interviewStore'
+import { useLearnStore } from './learnStore'
+import type { DocGroup, DocumentState } from './documentStore'
 
 const BASE_URL = 'http://localhost:3000'
 let serverVersion = 0;
-
-export type SyncState = 'idle' | 'saving' | 'saved' | 'error'
 
 let inFlight = false
 
@@ -32,26 +30,26 @@ function isDocGroupArray(value: unknown): value is DocGroup[] {
   )
 }
 
-function snapshot(state: ReturnType<typeof useInterviewStore.getState>) {
+function snapshot(state: DocumentState) {
   return JSON.stringify({ title: state.title, groups: state.groups })
 }
 
 export function startInterviewSync() {
-  return useInterviewStore.subscribe((state, previous) => {
+  return useLearnStore.subscribe((state, previous) => {
     if (!inFlight && (state.title !== previous.title || state.groups !== previous.groups)) {
-      useInterviewStore.setState({ syncState: 'idle', syncError: '' })
+      useLearnStore.setState({ syncState: 'idle', syncError: '' })
     }
   })
 }
 
 async function saveNow() {
-  const payload = snapshot(useInterviewStore.getState())
+  const payload = snapshot(useLearnStore.getState())
   if (inFlight) return
 
   inFlight = true
-  useInterviewStore.setState({ syncState: 'saving', syncError: '' })
+  useLearnStore.setState({ syncState: 'saving', syncError: '' })
   try {
-    const state = useInterviewStore.getState();
+    const state = useLearnStore.getState();
     const res = await fetch(BASE_URL + '/api/interview/save', {
       method: 'PUT',
       headers: { 'Content-Type': 'application/json' },
@@ -64,13 +62,13 @@ async function saveNow() {
     }
     if(!res.ok || data?.code !== 0) throw new Error(data?.message || `HTTP ${res.status}`)
     serverVersion = data?.data?.version ?? serverVersion;
-    const changedDuringSave = snapshot(useInterviewStore.getState()) !== payload;
-    useInterviewStore.setState({
+    const changedDuringSave = snapshot(useLearnStore.getState()) !== payload;
+    useLearnStore.setState({
       syncState: changedDuringSave ? 'idle' : 'saved',
       syncError: '',
     })
   } catch (error) {
-    useInterviewStore.setState({
+    useLearnStore.setState({
       syncState: 'error',
       syncError: error instanceof Error ? error.message : String(error),
     })
@@ -89,14 +87,14 @@ export async function loadFromServer(): Promise<boolean> {
         const data = body?.data;
         if (!data || !isDocGroupArray(data.groups)) return false;
         serverVersion = data.version ?? 0;
-        useInterviewStore.setState({title: data.title, groups: data.groups})
+        useLearnStore.setState({title: data.title, groups: data.groups})
         return true;
     } catch (error) {
        return false; 
     }
 }
 
-/** 供页面上的「同步到代码库」按钮手动触发 */
+/** 供 Learn 页面手动保存到服务端 */
 export function syncNow() {
   void saveNow()
 }

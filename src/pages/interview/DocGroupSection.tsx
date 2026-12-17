@@ -1,6 +1,6 @@
 import { BlockEditor } from './BlockEditor'
 import { Icon } from './Icon'
-import { useInterviewStore, type DocGroup } from '../../store/interviewStore'
+import type { DocGroup, DocumentState } from '../../store/documentStore'
 import type { DragController } from './useDragSort'
 
 interface DocGroupSectionProps {
@@ -10,6 +10,11 @@ interface DocGroupSectionProps {
   onToggle: () => void
   onSelectBlock: (groupId: string, blockId: string) => void
   onRemoveGroup: (id: string, title: string) => void
+  onRenameGroup: DocumentState['renameGroup']
+  onAddBlock: DocumentState['addBlock']
+  onRenameBlock: DocumentState['renameBlock']
+  onUpdateBlock: DocumentState['updateBlock']
+  onRemoveBlock: DocumentState['removeBlock']
   onCreateBlockNear: (groupId: string, index: number, position: 'before' | 'after') => void
   onFocusEditor: (groupId: string, blockId: string, el: HTMLDivElement) => void
   onBlurEditor: () => void
@@ -23,17 +28,16 @@ export function DocGroupSection({
   onToggle,
   onSelectBlock,
   onRemoveGroup,
+  onRenameGroup,
+  onAddBlock,
+  onRenameBlock,
+  onUpdateBlock,
+  onRemoveBlock,
   onCreateBlockNear,
   onFocusEditor,
   onBlurEditor,
   drag,
 }: DocGroupSectionProps) {
-  const renameGroup = useInterviewStore((s) => s.renameGroup)
-  const addBlock = useInterviewStore((s) => s.addBlock)
-  const renameBlock = useInterviewStore((s) => s.renameBlock)
-  const updateBlock = useInterviewStore((s) => s.updateBlock)
-  const removeBlock = useInterviewStore((s) => s.removeBlock)
-
   return (
     <section className="doc-group">
       <div className="doc-group-head">
@@ -48,11 +52,11 @@ export function DocGroupSection({
         <input
           className="doc-group-title"
           value={group.title}
-          onChange={(event) => renameGroup(group.id, event.target.value)}
+          onChange={(event) => onRenameGroup(group.id, event.target.value)}
           aria-label="分类标题"
         />
         <span className="doc-group-count">{group.blocks.length} 个问题</span>
-        <button className="icon-btn small" title="在此分类新增问题" onClick={() => addBlock(group.id)}>
+        <button className="icon-btn small" title="在此分类新增问题" onClick={() => onAddBlock(group.id)}>
           <Icon name="plus" size={15} />
         </button>
         <button
@@ -111,7 +115,7 @@ export function DocGroupSection({
               <button
                 className="icon-btn small ghost"
                 title="删除问题"
-                onClick={() => removeBlock(group.id, item.id)}
+                onClick={() => onRemoveBlock(group.id, item.id)}
               >
                 <Icon name="trash" size={14} />
               </button>
@@ -121,8 +125,8 @@ export function DocGroupSection({
               title={item.title}
               html={item.html}
               onChange={(nextTitle, nextHtml) => {
-                renameBlock(group.id, item.id, nextTitle)
-                updateBlock(group.id, item.id, nextHtml)
+                onRenameBlock(group.id, item.id, nextTitle)
+                onUpdateBlock(group.id, item.id, nextHtml)
               }}
               onFocusEditor={(el) => onFocusEditor(group.id, item.id, el)}
               onBlurEditor={onBlurEditor}

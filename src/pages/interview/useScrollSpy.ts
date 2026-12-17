@@ -1,5 +1,5 @@
 import { useEffect, type RefObject } from 'react'
-import type { DocGroup } from '../../store/interviewStore'
+import type { DocGroup } from '../../store/documentStore'
 
 type ActiveChange = (blockId: string, groupId: string | null) => void
 

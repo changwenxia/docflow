@@ -22,8 +22,29 @@ CREATE TABLE IF NOT EXISTS interview_doc (
     updated_at  TIMESTAMP    NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci`;
 
+const DDL_ITEM = `
+    CREATE TABLE IF NOT EXISTS interview_item (
+        id          BIGINT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
+        doc_id      VARCHAR(64)  NOT NULL,
+        group_id    VARCHAR(64)  NOT NULL,
+        group_title VARCHAR(255) NOT NULL,
+        block_id    VARCHAR(64)  NOT NULL,
+        title       VARCHAR(255) NOT NULL,
+        html        MEDIUMTEXT   NOT NULL,
+        sort_no     INT          NOT NULL,
+        created_at  TIMESTAMP    NOT NULL DEFAULT CURRENT_TIMESTAMP,
+        updated_at  TIMESTAMP    NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+        UNIQUE KEY uk_doc_block (doc_id, block_id),
+        KEY idx_doc_sort (doc_id, sort_no)
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci`;
+
+
+let tableReady = false;
 async function ensureTable() {
-    await pool.execute(DDL)
+    if (tableReady) return;
+    await pool.execute(DDL);
+    await pool.execute(DDL_ITEM);
+    tableReady = true;
 }
 
 module.exports = {

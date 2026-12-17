@@ -17,6 +17,11 @@ const breaker = new CircuitBreaker({
 router.get('/todos', auth, rateLimit, async (req, res, next) => {
   try {
     const list = await breaker.execute(async () => {
+      // 本地演示用：带 x-fail-upstream: 1 请求头时，不走真实上游，直接抛错。
+      // 这样造故障不需要改代码，也就不会触发 --watch 重启、不会清空内存缓存
+      if (req.header('x-fail-upstream') === '1') {
+        throw new Error('Upstream simulated failure');
+      }
       const r = await fetchWithTimeout(
         'https://jsonplaceholder.typicode.com/todos?_limit=5', {}, 8000,
       );

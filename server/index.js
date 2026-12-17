@@ -26,6 +26,7 @@ const httpLogger = pinoHttp({
 const app = express();
 
 app.use(cors({origin: CORS_ORIGIN}));
+app.use(require('compression')());
 app.use(httpLogger);
 
 app.use(express.json({ limit: '2mb' }));

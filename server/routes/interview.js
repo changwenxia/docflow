@@ -7,6 +7,7 @@ const rateLimitRedis = require('../middleware/rateLimitRedis');
 
 
 const CACHE_KEY = "interview:doc";
+const TOC_KEY = "interview:toc";
 
 const router = express.Router();
 const DOC_ID="default";
@@ -14,6 +15,73 @@ const DOC_ID="default";
 function parsePayload(p) {
     return typeof p === 'string' ? JSON.parse(p) : p;
 }
+// 目录接口：只返回组和题目标题，不带 html 正文，体积大约是全文的十分之一
+router.get('/interview/toc', async (req, res, next) => {
+    try {
+        let toc = null;
+        try {
+            toc = await redis.get(TOC_KEY);
+        } catch (error) {
+            req.log.warn({err: error}, 'redis down, toc fallback to mysql')
+        }
+        if (toc) {
+            const data = JSON.parse(toc);
+            res.set('ETag', `W/"toc-v${data.version}"`); // ← 用版本号当指纹
+            res.set('Cache-Control', 'private, no-cache'); // ← 允许缓存，但每次要验证
+            return res.json({ code: 0, message: 'ok', traceId: req.traceId, data, cache: 'hit' }); 
+        }
+
+        const [rows] = await pool.execute(
+            'SELECT title, payload, version FROM interview_doc WHERE id=?', [DOC_ID]
+        )
+        if (!rows.length) {
+            return res.json({ code: 0, message: 'ok', traceId: req.traceId, data: null, cache: 'miss-null' }); 
+        }
+        const doc = parsePayload(rows[0].payload);
+        const data = {
+            title: rows[0].title,
+            version:rows[0].version,
+            groups: doc.groups.map(g => ({
+                id: g.id,
+                title: g.title,
+                blocks: g.blocks.map(b => ({id: b.id, title: b.title})),
+            })),
+        }; 
+        // 目录体积小、变化不频繁，缓存 5 分钟，比全文的 60-90 秒长很多
+        await redis.set(TOC_KEY, JSON.stringify(data), 'EX', 300);
+        res.set('ETag', `W/"toc-v${data.version}"`);
+        return res.json({ code: 0, message: 'ok', traceId: req.traceId, data, cache: 'miss' }); 
+    } catch (error) {
+        next(error);
+    }
+})
+// 分页读：一题一行，靠 idx_doc_sort 索引走顺序扫描，不需要读全表
+router.get('/interview/items', async (req, res, next) => {
+    try {
+        const page = Math.max(1, parseInt(req.query.page, 10) || 1);
+        const pageSize = Math.min(50, Math.max(1, parseInt(req.query.pageSize, 10) || 20));
+        const offset = (page - 1) * pageSize;
+        const [rows] = await pool.execute(
+            `SELECT block_id, group_id, group_title, title, html 
+                FROM interview_item
+                WHERE doc_id = ?
+                ORDER BY sort_no
+                LIMIT ? OFFSET ?`,
+            // LIMIT/OFFSET 必须转成字符串：mysql2 预处理会把数字当参数校验，8.0 的 stmt 不接受数字型 LIMITfset
+            [DOC_ID, String(pageSize), String(offset)],
+        );
+        const [[{total}]] = await pool.execute(
+            `SELECT COUNT(*) AS total FROM interview_item WHERE doc_id = ?`, [DOC_ID]
+        );
+        res.json({
+            code: 0, message: "ok", traceId: req.traceId,
+            data: {page: pageSize, total, items: rows},
+        });
+    } catch (error) {
+        next(error);
+    }
+});
+
 
 router.get("/interview", async (req, res, next) => {
     try {
@@ -29,6 +97,9 @@ router.get("/interview", async (req, res, next) => {
             return res.json({ code: 0, message: 'ok', traceId: req.traceId, data: null, cache: 'hit-null' });
         }
         if (hit) {
+            const data = JSON.parse(hit);
+            res.set('ETag', `W/"doc-v${data.version}"`); // ← 用版本号当指纹
+            res.set('Cache-Control', 'private, no-cache'); // ← 允许缓存，但每次要验证
             return res.json({
                 code: 0,
                 message: "ok",
@@ -72,6 +143,8 @@ router.get("/interview", async (req, res, next) => {
             // 解法1:ttl加随机抖动，让每个 key 的过期时间散在 60 到 90 秒之间，就不会同时失效。
             const ttl = 60 + Math.floor(Math.random() * 30);
             await redis.set(CACHE_KEY, JSON.stringify(data), 'EX', ttl);
+            res.set('ETag', `W/"doc-v${data.version}"`); // ← 用版本号当指纹
+            res.set('Cache-Control', 'private, no-cache'); // ← 允许缓存，但每次要验证
             res.json({
                 code: 0,
                 message: "ok",
@@ -140,6 +213,7 @@ router.put('/interview/save', rateLimitRedis, async (req, res, next) => {
         );
         await conn.commit();
         await redis.del(CACHE_KEY);
+        await redis.del(TOC_KEY);
         res.json({
             code: 0,
             message: "ok",

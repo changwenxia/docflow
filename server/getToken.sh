@@ -6,8 +6,7 @@ RESP=$(
         -d '{"username":"admin","password":"123456"}'
 )
 
-TOKEN=$(echo "$RESP" | python3 -c 
-    'import sys,json;d=json.load(sys.stdin);print(d.get("token")  or d.get("data", {}).get("token", ""))
+TOKEN=$(echo "$RESP" | python3 -c  'import sys,json;d=json.load(sys.stdin);print(d.get("token")  or d.get("data", {}).get("token", ""))
 ')
 
 echo $TOKEN

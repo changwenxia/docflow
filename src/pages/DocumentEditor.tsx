@@ -116,7 +116,14 @@ export default function DocumentEditor({
           collapsed={collapsedSidebar}
           activeBlockId={activeBlockId}
           activeGroupId={activeGroupId}
-          onToggleGroup={(id) => setCollapsedSidebar((state) => ({ ...state, [id]: !state[id] }))}
+          onToggleGroup={(id) => {
+            const groupIndex = groups.findIndex((group) => group.id === id)
+            const defaultCollapsed = groupIndex > 0
+            setCollapsedSidebar((state) => ({
+              ...state,
+              [id]: !(state[id] ?? defaultCollapsed),
+            }))
+          }}
           onRenameGroup={renameGroup}
           onRemoveGroup={handleRemoveGroup}
           onGoToBlock={goToBlock}

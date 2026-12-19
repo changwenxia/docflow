@@ -33,6 +33,24 @@ export interface DocumentState {
   moveBlock: (groupId: string, fromIndex: number, toIndex: number) => void
 }
 
+export function mergeBffGroups(groups: DocGroup[]): DocGroup[] {
+  const bffGroupIndex = groups.findIndex((group) => group.id === 'group-11')
+  const storyGroupIndex = groups.findIndex((group) => group.id === 'group-bff')
+  if (bffGroupIndex < 0 || storyGroupIndex < 0) return groups
+
+  const bffGroup = groups[bffGroupIndex]
+  const storyGroup = groups[storyGroupIndex]
+  const mergedGroup: DocGroup = {
+    ...bffGroup,
+    title: '11.BFF与全栈及项目讲述与问答',
+    blocks: [...bffGroup.blocks, ...storyGroup.blocks],
+  }
+
+  return groups.flatMap((group, index) =>
+    index === bffGroupIndex ? [mergedGroup] : index === storyGroupIndex ? [] : [group]
+  )
+}
+
 const uid = () =>
   typeof crypto !== 'undefined' && 'randomUUID' in crypto
     ? crypto.randomUUID()

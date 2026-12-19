@@ -111,7 +111,7 @@ router.get("/interview", async (req, res, next) => {
         // 防止击穿，单个热点key失效瞬间，用互斥锁重建
         const rebuildLock = await acquire('lock:rebuild:interview', 3000);
         if (!rebuildLock) {
-            // 只放一个请求回源重建，其他请求等 100 毫秒重试读缓存
+            // 只放一个请求去查库建缓存，其他请求等 100 毫秒重试读缓存
             await new Promise(r => setTimeout(r, 100));
             const retry = await redis.get(CACHE_KEY);
             if (retry) {
@@ -166,6 +166,7 @@ router.put('/interview/save', rateLimitRedis, async (req, res, next) => {
         return next(appErr(CODES.BAD_PARAM));
     }
 
+    // 分布式锁
     // 位置为什么在 getConnection 之前：拿连接是稀缺资源，先抢锁再拿连接，抢不到锁就不必占连接。顺序反了会浪费连接池。
     const lockToken = await acquire('lock:interview:write', 5000);
     if (!lockToken) {

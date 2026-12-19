@@ -1,5 +1,5 @@
 import { useLearnStore } from './learnStore'
-import type { DocGroup, DocumentState } from './documentStore'
+import { mergeBffGroups, type DocGroup, type DocumentState } from './documentStore'
 
 const BASE_URL = 'http://localhost:3000'
 let serverVersion = 0;
@@ -87,7 +87,10 @@ export async function loadFromServer(): Promise<boolean> {
         const data = body?.data;
         if (!data || !isDocGroupArray(data.groups)) return false;
         serverVersion = data.version ?? 0;
-        useLearnStore.setState({title: data.title, groups: data.groups})
+        useLearnStore.setState({
+          title: data.title,
+          groups: mergeBffGroups(data.groups),
+        })
         return true;
     } catch (error) {
        return false; 

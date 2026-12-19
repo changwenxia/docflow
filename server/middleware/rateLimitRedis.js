@@ -2,6 +2,7 @@ const redis = require('../lib/redis');
 
 const LIMIT = 10;
 
+// 限流，用 Redis 做的固定窗口，key 是限流前缀加当前秒，一秒最多放十次，超了直接 429，连锁都不用去抢。
 module.exports = async function rateLimitRedis(req, res, next) {
     try {
         const windowKey = `rl:interview:${Math.floor(Date.now() / 1000)}`;

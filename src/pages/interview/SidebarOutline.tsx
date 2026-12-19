@@ -44,7 +44,7 @@ export function SidebarOutline({
 
       <div className="sidebar-scroll">
         {groups.map((group, groupIndex) => {
-          const groupCollapsed = !!collapsed[group.id]
+          const groupCollapsed = collapsed[group.id] ?? groupIndex > 0
           return (
             <div key={group.id}>
               <div

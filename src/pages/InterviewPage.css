@@ -692,6 +692,21 @@
   color: #1f2329;
 }
 
+.rich-editor pre {
+  margin: 8px 0 12px;
+  padding: 12px 14px;
+  background: #f7f8fa;
+  border: 1px solid #e5e6eb;
+  border-radius: 6px;
+  font-family: "SF Mono", Menlo, Consolas, "Liberation Mono", monospace;
+  font-size: 13px;
+  line-height: 1.65;
+  white-space: pre-wrap;
+  word-break: break-word;
+  text-indent: 0;
+  overflow-x: auto;
+}
+
 .rich-editor table {
   width: 100%;
   margin: 10px 0 14px;

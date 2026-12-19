@@ -41,6 +41,7 @@ app.use('/api', require('./routes/todo'));
 app.use('/api', require('./routes/stream'));
 app.use('/api', require('./routes/home'));
 app.use('/api', require('./routes/interview'));
+app.use('/api', require('./routes/leetcode'));
 app.use('/internal', require('./routes/internal'));
 
 app.use(notFound);

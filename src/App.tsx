@@ -19,6 +19,7 @@ import { Home } from './pages/Home';
 // import {HomePanel} from './components/HomePanel'
 
 import InterviewPage from './pages/InterviewPage';
+import LeetCodePage from './pages/LeetCodePage';
 import LearnPage from './pages/LearnPage';
 
 /** 路由守卫：没 token 就踢回 /login，并记住来源 */
@@ -79,6 +80,7 @@ function Nav() {
     const isLoginPage = location.pathname === '/login';
     const isInterviewPage = location.pathname === '/interview';
     const isLearnPage = location.pathname === '/learn';
+    const isLeetCodePage = location.pathname.startsWith('/interview/leetcode');
 
     const logout = () => {
         localStorage.removeItem('token');
@@ -86,7 +88,7 @@ function Nav() {
         navigate('/login', {replace: true});
     }
 
-    if (isLoginPage || isInterviewPage || isLearnPage) return null;
+    if (isLoginPage || isInterviewPage || isLearnPage || isLeetCodePage) return null;
     return (
         <nav
             style={{
@@ -119,6 +121,7 @@ export default function App() {
             <Routes>
                 <Route path='/login' element={<LoginPage/>}/>
                 <Route path='/interview' element={<InterviewPage/>}/>
+                <Route path='/interview/leetcode' element={<LeetCodePage/>}/>
                 <Route path='/learn' element={<LearnPage/>}/>
                 <Route
                     path='/'

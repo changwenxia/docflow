@@ -75,8 +75,9 @@ async function loadSolved() {
             for (const [id, status] of rows) {
                 const no = Number(id);
                 if (!Number.isFinite(no)) continue;
-                if (status === 'SOLVED') solved.push(no);
-                else if (status === 'ATTEMPTED') attempted.push(no);
+                // 中文站返回的是 AC，国际站历史上用 SOLVED，两个都认
+                if (status === 'AC' || status === 'SOLVED') solved.push(no);
+                else if (status === 'TRIED' || status === 'ATTEMPTED') attempted.push(no);
             }
             solved.sort((a, b) => a - b);
             attempted.sort((a, b) => a - b);

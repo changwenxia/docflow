@@ -23,3 +23,6 @@ dist-ssr
 *.sln
 *.sw?
 server-rewrite/server-rewrite
+
+# 本机密钥（力扣登录态 cookie 等），永远不进 git
+.env

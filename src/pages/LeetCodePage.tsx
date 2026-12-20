@@ -6,18 +6,30 @@ const DONE_KEY = 'leetcode:done:v1'
 
 type Level = '简单' | '中等' | '困难'
 
-interface Block {
-  id: string
-  no: number
-  title: string
-  level: string
-  done: boolean
+interface Solution {
+  name: string
   idea: string
   speak: string
   code: string
   tc: string
   sc: string
+}
+
+interface Block {
+  id: string
+  no: number
+  title: string
+  url: string
+  level: string
+  done: boolean
+  idea: string
+  speak: string
+  solution: string
+  code: string
+  tc: string
+  sc: string
   follow: string[]
+  solutions?: Solution[]
 }
 
 interface Group {
@@ -51,6 +63,7 @@ export default function LeetCodePage() {
   const [doneMap, setDoneMap] = useState<Record<string, boolean>>(loadDone)
   const [query, setQuery] = useState('')
   const [onlyUndone, setOnlyUndone] = useState(false)
+  const [levelFilter, setLevelFilter] = useState<Level | '全部'>('全部')
   const [active, setActive] = useState(groups[0].id)
   const [copied, setCopied] = useState('')
   const [sync, setSync] = useState<{ state: 'idle' | 'loading' | 'done' | 'error'; msg: string }>({
@@ -87,10 +100,10 @@ export default function LeetCodePage() {
     setDoneMap((prev) => ({ ...prev, [id]: !prev[id] }))
   }
 
-  const copy = async (b: Block) => {
+  const copy = async (id: string, code: string) => {
     try {
-      await navigator.clipboard.writeText(b.code)
-      setCopied(b.id)
+      await navigator.clipboard.writeText(code)
+      setCopied(id)
       setTimeout(() => setCopied(''), 1500)
     } catch {
       setCopied('')
@@ -140,6 +153,7 @@ export default function LeetCodePage() {
 
   const visible = (b: Block) => {
     if (onlyUndone && doneMap[b.id]) return false
+    if (levelFilter !== '全部' && b.level !== levelFilter) return false
     const q = query.trim().toLowerCase()
     if (!q) return true
     return (
@@ -180,9 +194,9 @@ export default function LeetCodePage() {
         </div>
         </header>
 
-      <nav className="lc-nav">
+      <nav className="lc-nav" aria-label="按分类和难度浏览题目">
         <div className="lc-nav-inner">
-          {groups.map((g) => {
+          {groups.filter((g) => g.blocks.some(visible)).map((g) => {
             const n = g.blocks.length
             const d = g.blocks.filter((b) => doneMap[b.id]).length
             return (
@@ -196,6 +210,22 @@ export default function LeetCodePage() {
               </button>
             )
           })}
+        </div>
+      </nav>
+      <nav className="lc-level-nav" aria-label="按难度筛选题目">
+        <div className="lc-level-inner">
+          <span className="lc-nav-label">难度</span>
+          {(['全部', '简单', '中等', '困难'] as const).map((level) => (
+            <button
+              key={level}
+              type="button"
+              className={`lc-nav-item lc-level-item${levelFilter === level ? ' on' : ''}`}
+              aria-pressed={levelFilter === level}
+              onClick={() => setLevelFilter(level)}
+            >
+              {level}
+            </button>
+          ))}
         </div>
       </nav>
       </div>
@@ -214,7 +244,7 @@ export default function LeetCodePage() {
             <section key={g.id} id={`group-${g.id}`} className="lc-section">
               <h2>
                 {g.name}
-                <span>{g.blocks.length} 题</span>
+                <span>{list.length} 题</span>
               </h2>
 
               {list.map((b) => (
@@ -228,41 +258,56 @@ export default function LeetCodePage() {
                       {doneMap[b.id] ? '✓' : ''}
                     </button>
                     <h3>
-                      <span className="lc-no">{b.no}.</span> {b.title}
+                      <a className="lc-problem-link" href={b.url} target="_blank" rel="noopener noreferrer">
+                        <span className="lc-no">{b.no}.</span> {b.title}
+                        <span className="lc-link-mark" aria-hidden="true">↗</span>
+                      </a>
                     </h3>
                     <span className={levelClass(b.level)}>{b.level}</span>
                   </div>
 
-                  <div className="lc-sec">
-                    <h4>核心思路</h4>
-                    <p>{b.idea}</p>
-                  </div>
-
-                  <div className="lc-sec">
-                    <h4>口述思路</h4>
-                    <p>{b.speak}</p>
-                  </div>
-
-                  <div className="lc-sec">
-                    <h4>
-                      参考代码
-                      <button className="lc-copy" onClick={() => copy(b)}>
-                        {copied === b.id ? '已复制' : '复制'}
-                      </button>
-                    </h4>
-                    <pre><code>{b.code}</code></pre>
-                  </div>
-
-                  <div className="lc-sec lc-meta">
-                    <span>时间 {b.tc}</span>
-                    <span>空间 {b.sc}</span>
-                  </div>
+                  {(b.solutions ?? [{
+                    name: b.solution,
+                    idea: b.idea,
+                    speak: b.speak,
+                    code: b.code,
+                    tc: b.tc,
+                    sc: b.sc,
+                  }]).map((solution, index) => {
+                    const copyId = `${b.id}-solution-${index}`
+                    return (
+                      <section className="lc-solution" key={copyId}>
+                        <div className="lc-sec">
+                          <h4>核心思路</h4>
+                          <p>{solution.idea}</p>
+                        </div>
+                        <div className="lc-sec">
+                          <h4>口述思路</h4>
+                          <p>{solution.speak}</p>
+                        </div>
+                        <div className="lc-sec">
+                          <h4>
+                            参考代码:
+                            <span className="lc-solution-title">{solution.name}</span>
+                            <button className="lc-copy" onClick={() => copy(copyId, solution.code)}>
+                              {copied === copyId ? '已复制' : '复制'}
+                            </button>
+                          </h4>
+                          <pre><code>{solution.code}</code></pre>
+                        </div>
+                        <div className="lc-sec lc-meta">
+                          <span>时间 {solution.tc}</span>
+                          <span>空间 {solution.sc}</span>
+                        </div>
+                      </section>
+                    )
+                  })}
 
                   <div className="lc-sec">
                     <h4>可能追问</h4>
-                    <ol>
-                      {b.follow.map((f, i) => <li key={i}>{f}</li>)}
-                    </ol>
+                    <div>
+                      {b.follow.map((f, i) => <p key={i}>{f}</p>)}
+                    </div>
                   </div>
                 </article>
               ))}

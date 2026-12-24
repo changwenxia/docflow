@@ -42,7 +42,7 @@ export function mergeBffGroups(groups: DocGroup[]): DocGroup[] {
   const storyGroup = groups[storyGroupIndex]
   const mergedGroup: DocGroup = {
     ...bffGroup,
-    title: '11.BFF与全栈及项目讲述与问答',
+    title: 'ai',
     blocks: [...bffGroup.blocks, ...storyGroup.blocks],
   }
 

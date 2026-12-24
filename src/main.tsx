@@ -14,4 +14,4 @@ createRoot(document.getElementById('root')!).render(
 
 // 忽略它，确认功能正常即可；
 
-// 或者临时把 main.tsx 里的 <StrictMode> 去掉，减少调试干扰（面试项目里可以保留，知道原理就行）。
+// 或者临时把 main.tsx 里的 <StrictMode> 去掉，减少调试干扰

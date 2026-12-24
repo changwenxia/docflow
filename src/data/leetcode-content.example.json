@@ -1,0 +1,42 @@
+{
+  "title": "学习内容",
+  "subtitle": "按分类整理，一页一题，完成后点勾",
+  "groups": [
+    {
+      "id": "g1",
+      "name": "示例分类",
+      "blocks": [
+        {
+          "id": "b1-1",
+          "no": 1,
+          "title": "示例条目一",
+          "level": "简单",
+          "done": false,
+          "idea": "这里写解题思路。",
+          "speak": "这里写口述版思路。",
+          "code": "",
+          "solution": "",
+          "tc": "",
+          "sc": "",
+          "follow": [],
+          "url": ""
+        },
+        {
+          "id": "b1-2",
+          "no": 2,
+          "title": "示例条目二",
+          "level": "中等",
+          "done": false,
+          "idea": "",
+          "speak": "",
+          "code": "",
+          "solution": "",
+          "tc": "",
+          "sc": "",
+          "follow": [],
+          "url": ""
+        }
+      ]
+    }
+  ]
+}

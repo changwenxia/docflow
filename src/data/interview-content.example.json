@@ -1,0 +1,32 @@
+{
+  "title": "前端工程化笔记",
+  "groups": [
+    {
+      "id": "g1",
+      "title": "1. JavaScript",
+      "blocks": [
+        {
+          "id": "b1-1",
+          "title": "原型链核心原理",
+          "html": "<p>每个对象都有 __proto__ 属性，指向其构造函数的 prototype；访问对象属性时，若自身没有，会沿原型链向上查找，直到 null。</p><p>应用：实现继承（如 Child.prototype = Object.create(Parent.prototype)）、扩展内置对象方法（需谨慎）。</p>"
+        },
+        {
+          "id": "b1-2",
+          "title": "事件循环与宏任务 / 微任务",
+          "html": "<p>同步代码执行完清空当前微任务队列，再取下一个宏任务，如此循环。Promise.then、queueMicrotask 属于微任务；setTimeout、I/O、UI 渲染属于宏任务。微任务可以在当前宏任务结束前插队执行，因此常用于做状态收敛与异步批处理。</p>"
+        }
+      ]
+    },
+    {
+      "id": "g2",
+      "title": "2. Vue",
+      "blocks": [
+        {
+          "id": "b2-1",
+          "title": "Vue3 响应式与 Vue2 的核心区别",
+          "html": "<p>Vue2 用 Object.defineProperty 遍历对象每个属性劫持 get/set，初始化需要深度递归，且新增/删除属性、修改数组下标、修改 length 都监听不到，需要 $set；Vue3 用 Proxy 代理整个对象，懒监听，新增属性和数组操作可直接拦截，还能拦截 deleteProperty 等更多操作，触发更全面，并通过 WeakMap 存储依赖，内存管理更好。</p>"
+        }
+      ]
+    }
+  ]
+}

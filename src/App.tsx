@@ -100,7 +100,7 @@ function Nav() {
             }}
         >
             <Link to='/'>待办</Link>
-            <Link to='/interview'>面试题</Link>
+            <Link to='/interview'>文档</Link>
             <Link to='/learn'>学习</Link>
             <Link to='/about'>关于</Link>
             <Link to='/Home'>HomePanel</Link>

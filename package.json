@@ -1,10 +1,13 @@
 {
-  "name": "todo-react",
+  "name": "docflow",
   "private": true,
   "version": "0.0.0",
   "type": "module",
   "scripts": {
+    "setup:data": "node scripts/setup-data.mjs",
+    "predev": "npm run setup:data",
     "dev": "vite",
+    "prebuild": "npm run setup:data",
     "build": "tsc -b && vite build",
     "lint": "oxlint",
     "preview": "vite preview"

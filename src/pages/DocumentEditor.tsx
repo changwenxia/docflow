@@ -140,7 +140,7 @@ export default function DocumentEditor({
               className="doc-title"
               value={title}
               onChange={(event) => renameDoc(event.target.value)}
-              placeholder="面试题"
+              placeholder="文档标题"
               aria-label="文档标题"
             />
             <FormatToolbar format={format} onExec={exec} />

@@ -33,7 +33,7 @@ export function AiStream() {
         const url = `http://localhost:3000/api/stream?token=${encodeURIComponent(token)}&prompt=${encodeURIComponent(request.prompt)}`;
 
         const es = new EventSource(url);
-        let reconnectTimer = null;
+        let reconnectTimer: ReturnType<typeof setTimeout> | null = null;
 
         // 连上就清零，下一次断线从 0 重新计数
         es.onopen = () => {
